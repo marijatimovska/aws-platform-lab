@@ -6,7 +6,7 @@ set -euo pipefail
 
 ENV="${1:-dev}"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-REGION="${AWS_REGION:-eu-central-1}"
+REGION="${AWS_REGION:-eu-north-1}"
 OUT_DIR="$ROOT_DIR/gitops/clusters/$ENV"
 
 # Repo URL: explicit env var wins; otherwise derived from git remote.

@@ -8,7 +8,7 @@ set -euo pipefail
 
 ENV="${1:-dev}"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-REGION="${AWS_REGION:-eu-central-1}"
+REGION="${AWS_REGION:-eu-north-1}"
 
 ROOT_APP="$ROOT_DIR/gitops/clusters/$ENV/root.yaml"
 if [[ ! -f "$ROOT_APP" ]]; then
