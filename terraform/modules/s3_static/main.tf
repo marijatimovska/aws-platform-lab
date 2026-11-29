@@ -6,6 +6,8 @@
 resource "aws_s3_bucket" "static" {
   bucket        = var.bucket_name
   force_destroy = true # lab: allow destroy even with objects inside
+
+  tags = { Name = "${var.name}-static" }
 }
 
 resource "aws_s3_bucket_website_configuration" "static" {
