@@ -3,18 +3,10 @@ variable "name" {
   type        = string
 }
 
-variable "environment" {
-  type = string
-}
-
 variable "cluster_version" {
   description = "Kubernetes version. null = latest supported by EKS at create time."
   type        = string
   default     = null
-}
-
-variable "vpc_id" {
-  type = string
 }
 
 variable "app_subnet_ids" {

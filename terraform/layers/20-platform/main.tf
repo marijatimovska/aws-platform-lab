@@ -24,9 +24,7 @@ module "eks" {
   source = "../../modules/eks"
 
   name            = local.name
-  environment     = var.environment
   cluster_version = var.cluster_version
-  vpc_id          = local.vpc_id
   app_subnet_ids  = local.app_subnet_ids
 
   node_instance_type = var.node_instance_type
