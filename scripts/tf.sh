@@ -16,7 +16,7 @@ CMD="${3:-}"
 shift 3 || true
 
 PROJECT="${PROJECT:-platlab}"
-REGION="${AWS_REGION:-eu-central-1}"
+REGION="${AWS_REGION:-eu-north-1}"
 
 declare -A LAYER_DIRS=(
   [network]="10-network"

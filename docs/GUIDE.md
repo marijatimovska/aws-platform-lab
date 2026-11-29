@@ -56,7 +56,7 @@ Keep `terraform/bootstrap/terraform.tfstate` safe. It's local and gitignored.
 ## 2. GitHub wiring (once)
 
 - **Settings → Secrets and variables → Actions → Variables:**
-  `AWS_ROLE_ARN` = bootstrap output `github_actions_role_arn`, `AWS_REGION` = `eu-central-1`
+  `AWS_ROLE_ARN` = bootstrap output `github_actions_role_arn`, `AWS_REGION` = `eu-north-1`
 - **Settings → Environments:** create `dev`, `qa` and `prod`. On `prod`, add yourself under **Required reviewers**.
 
 ---

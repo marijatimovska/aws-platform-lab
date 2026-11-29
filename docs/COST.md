@@ -2,7 +2,7 @@
 
 ## Per-hour view (what actually matters with destroy-daily)
 
-Ballpark eu-central-1 on-demand rates. Your Billing console is the source of truth.
+Ballpark eu-north-1 on-demand rates. Your Billing console is the source of truth.
 
 | Component | ≈ $/hour | ≈ $/month if left running |
 |---|---|---|
