@@ -1,0 +1,205 @@
+==========================================================================
+ aws-platform-lab  -  COMMANDS REFERENCE
+ Started: 2026-11-30
+ Commands used while fixing the bootstrap (SCP region deny) and the
+ CI tflint failure, grouped by tool. Add new ones at the bottom.
+
+ Format for every entry:
+   COMMAND
+     Purpose : what it does
+     When    : when / why we used it
+     Expect  : what a good result looks like (if useful)
+==========================================================================
+
+
+--------------------------------------------------------------------------
+ 1. AWS CLI  -  checking identity, region and what exists
+--------------------------------------------------------------------------
+
+aws ec2 describe-availability-zones --region eu-north-1 --query 'AvailabilityZones[].ZoneName'
+  Purpose : List the Availability Zones in a region. A read-only call, so
+            it is a safe way to test whether a region is allowed for you.
+  When    : Confirming that Stockholm (eu-north-1) is the region our
+            account is allowed to use after the SCP explicit deny.
+  Expect  : ["eu-north-1a", "eu-north-1b", "eu-north-1c"]
+            A denied region returns AccessDenied instead.
+
+aws sts get-caller-identity
+  Purpose : Show WHO you are: account ID, user/role ARN.
+  When    : First command to run whenever permissions look wrong.
+  Expect  : "Arn": "arn:aws:iam::856121136385:user/marija-admin"
+            (in CloudShell it shows AccountFullAccessRole instead)
+
+aws iam list-open-id-connect-providers
+  Purpose : List the OIDC identity providers in the account (e.g. GitHub).
+  When    : Before bootstrap, to know whether create_github_oidc_provider
+            should be true (none exists) or false (already exists).
+  Expect  : [] on a fresh account; after bootstrap, one entry ending in
+            token.actions.githubusercontent.com
+
+aws configure set region eu-north-1
+  Purpose : Change the default region of your AWS CLI profile, so commands
+            without --region go to Stockholm.
+  When    : After moving the project from eu-central-1 to eu-north-1.
+  Check   : aws configure get region   ->  eu-north-1
+
+aws configure list
+  Purpose : Show which credentials and region the CLI is using, and where
+            they come from (config file, environment variable...).
+  When    : When the identity is not the one you expect.
+
+
+--------------------------------------------------------------------------
+ 2. TERRAFORM
+--------------------------------------------------------------------------
+
+cd terraform/bootstrap && terraform state list
+  Purpose : List every resource Terraform has recorded in this state.
+  When    : After a failed apply, to see what WAS created before the error
+            (an apply can be partial).
+  Expect  : budgets, OIDC provider, IAM role were there; S3 bucket missing.
+
+terraform init
+  Purpose : Prepare a folder: download providers, connect to the backend.
+            Creates nothing in AWS, costs nothing.
+  When    : First time in a folder (bootstrap), or after provider changes.
+  Expect  : "Terraform has been successfully initialized!"
+
+terraform plan
+  Purpose : Show what Terraform WOULD change, without changing anything.
+  When    : Before every apply. After the region fix it showed only the
+            missing S3 bucket + its 4 settings (5 to add).
+  Read    : the last line  "Plan: X to add, Y to change, Z to destroy."
+
+terraform apply
+  Purpose : Make the changes shown in the plan (asks for "yes").
+  When    : Re-running bootstrap after the region fix.
+
+terraform fmt -check -recursive terraform/
+  Purpose : Check that all .tf files are formatted the standard way,
+            without changing them. CI runs the same check.
+  When    : Before committing Terraform changes.
+  Expect  : no output = all formatted.
+  Fix     : terraform fmt -recursive terraform/   (formats the files)
+
+./scripts/tf.sh <env> <layer> <command>
+  Purpose : Project wrapper: runs terraform for one environment + layer
+            with the right state file and tfvars.
+  Example : ./scripts/tf.sh dev network plan
+            ./scripts/tf.sh dev network apply
+            ./scripts/tf.sh dev network destroy
+            ./scripts/tf.sh dev platform output
+
+
+--------------------------------------------------------------------------
+ 3. SEARCH AND REPLACE IN FILES
+--------------------------------------------------------------------------
+
+grep -rn "eu-central-1" terraform scripts docs
+  Purpose : Find every line containing a text, recursively, with file name
+            and line number (-r recursive, -n line numbers).
+  When    : Finding every place the old region was used.
+
+grep -rl "eu-central-1" terraform scripts docs | xargs sed -i 's/eu-central-1/eu-north-1/g'
+  Purpose : Replace a text in every file that contains it.
+            grep -l  = list only file names
+            xargs    = pass that list to the next command
+            sed -i   = edit files in place, s/old/new/g = replace all
+  When    : Switching the whole project to eu-north-1 in one go.
+  Careful : always check afterwards with grep and git diff.
+
+grep -rn "eu-central-1" terraform scripts --exclude-dir=.terraform
+  Purpose : Same search, but skip the downloaded .terraform folders
+            (they contain binary provider files that match any region).
+  Expect  : no output = no old region left in our own files.
+
+ls terraform/modules/alb/
+  Purpose : List the files in a folder.
+  When    : Checking the tflint fix arrived (versions.tf must be there).
+  Expect  : main.tf  outputs.tf  variables.tf  versions.tf
+
+pwd
+  Purpose : Print the folder you are in. Relative paths start from here.
+  When    : Whenever "No such file or directory" appears.
+
+
+--------------------------------------------------------------------------
+ 4. FILES AND PATCHES
+--------------------------------------------------------------------------
+
+ls ~/Downloads/tflint-fixes*.patch
+  Purpose : Find the downloaded patch file (* matches "(1)" copies too).
+
+mv ~/Downloads/tflint-fixes.patch ~/AWS/aws-platform-lab/
+  Purpose : Move a file into the project folder.
+  When    : git apply said "can't open patch" (file was in Downloads).
+
+git apply --check tflint-fixes.patch
+  Purpose : TEST whether a patch applies cleanly, without changing files.
+  Expect  : no output = it will apply.
+
+git apply tflint-fixes.patch
+  Purpose : Apply the patch (change the files it describes).
+
+rm tflint-fixes.patch
+  Purpose : Delete the patch file once applied, so it is not committed.
+
+
+--------------------------------------------------------------------------
+ 5. GIT  -  branch, commit, pull request flow
+--------------------------------------------------------------------------
+
+git checkout -b fix/region-eu-north-1
+  Purpose : Create a new branch and switch to it. One branch per change.
+
+git status
+  Purpose : Show changed, new and staged files, and the current branch.
+  When    : Before every commit, and whenever unsure what changed.
+
+git diff --stat
+  Purpose : Summary of which files changed and by how many lines.
+  When    : Checking the region replace touched the expected ~10 files.
+
+git add -A
+  Purpose : Stage all changes (new, modified, deleted) for the commit.
+
+git commit -m "Move to eu-north-1: account's home region, other regions denied by AWS-managed SCP"
+  Purpose : Save the staged changes with a message. Say WHY, not only what.
+
+git push -u origin fix/region-eu-north-1
+  Purpose : Upload the branch to GitHub. -u remembers the link, so later
+            just "git push".
+  Next    : open a pull request on GitHub, read the CI checks, merge.
+
+git checkout main
+  Purpose : Switch back to the main branch.
+
+git pull
+  Purpose : Download and merge the latest main from GitHub
+            (brings in the PRs you merged on the website).
+
+git branch -d fix/region-eu-north-1 fix/tflint-version-pins
+  Purpose : Delete local branches that are already merged.
+            (-d refuses if not merged: a safety net. -D forces.)
+
+git log --oneline -3
+  Purpose : Show the last 3 commits, one line each.
+  When    : Confirming the merges arrived after git pull.
+
+git remote -v
+  Purpose : Show the URL of the GitHub repository git pushes to.
+
+git remote set-url origin https://github.com/marijatimovska/aws-platform-lab.git
+  Purpose : Change the remote URL (git remote add cannot overwrite).
+  When    : The push failed because the placeholder URL was used.
+
+
+==========================================================================
+ MY ADDITIONS  (copy this block for every new command)
+==========================================================================
+
+<command>
+  Purpose :
+  When    :
+  Expect  :
+
