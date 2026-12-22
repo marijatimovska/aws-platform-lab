@@ -48,7 +48,7 @@ runs:
           cat plan.txt
           # With the destroy-daily routine, upstream layers are often empty, so
           # terraform_remote_state has no outputs. That's "not deployed", not a failure.
-          if [ "$CODE" != "0" ] && grep -Eq "does not have an attribute named|Unable to find remote state|No stored state was found" plan.log; then" plan.txt; then
+          if [ "$CODE" != "0" ] && grep -Eq "does not have an attribute named|Unable to find remote state|No stored state was found" plan.txt; then
             echo "## Plan: ${{ inputs.environment }} / ${{ inputs.layer }} - skipped (upstream layer not deployed)" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
