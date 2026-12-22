@@ -35,7 +35,10 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:*"]
+      values = [
+        "repo:${var.github_repo}:*",
+        "repo:marijatimovska@57534152/aws-platform-lab@1463070449:*",
+      ]
     }
   }
 }
