@@ -11,8 +11,6 @@ spec:
     repoURL: https://github.com/marijatimovska/aws-platform-lab.git
     targetRevision: main
     path: gitops/clusters/dev
-    directory:
-      recurse: false
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

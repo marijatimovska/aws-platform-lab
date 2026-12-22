@@ -11,8 +11,6 @@ spec:
     repoURL: __REPO_URL__
     targetRevision: main
     path: gitops/clusters/__ENV__
-    directory:
-      recurse: false
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
